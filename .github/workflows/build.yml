@@ -15,7 +15,21 @@ concurrency:
 
 jobs:
   build:
+    name: "${{ matrix.label }}"
     runs-on: windows-latest
+
+    # Each variant runs on its own runner, so the two publishes never share
+    # obj/ or publish/ and cannot corrupt each other.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: "Framework-dependent (needs .NET 9 Desktop Runtime)"
+            artifact: NUBTool-win-x64-framework-dependent
+            args: "--self-contained false"
+          - label: "Self-contained (single file, runtime included)"
+            artifact: NUBTool-win-x64-standalone
+            args: "--self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true"
 
     steps:
       - name: Checkout
@@ -27,13 +41,13 @@ jobs:
           dotnet-version: 9.0.x
 
       # One publish step restores, builds and publishes for the same runtime.
-      # Restoring without -r and publishing with -r win-x64 fails with NETSDK1047.
+      # (Restore without -r followed by "publish --no-build -r win-x64" fails with NETSDK1047.)
       - name: Publish
-        run: dotnet publish NUBTool.csproj -c Release -r win-x64 --self-contained false -o publish
+        run: dotnet publish NUBTool.csproj -c Release -r win-x64 ${{ matrix.args }} -o publish
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NUBTool-win-x64
+          name: ${{ matrix.artifact }}
           path: publish/
           if-no-files-found: error
