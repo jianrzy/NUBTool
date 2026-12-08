@@ -53,4 +53,14 @@
     </EmbeddedResource>
   </ItemGroup>
 
+  <!-- Runtime tools the app requires at startup (res\SoX\sox.exe, wget.exe, res\updater.exe).
+       They are looked up relative to the working directory, so ship them beside NUBTool.exe
+       in both the build output and the publish output. -->
+  <ItemGroup>
+    <None Update="res\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>
