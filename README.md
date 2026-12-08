@@ -13,6 +13,13 @@ Or convert Wave sound to Namco nuSound.
 
 [.NET Desktop Runtime 7.0](https://dotnet.microsoft.com/download/dotnet/7.0)
 
+## Multi-stream NUB
+
+Some NUB files (sound banks, e.g. `ENGINE.nub`) hold hundreds of streams.
+Opening one asks whether to extract all streams to WAV files in a
+`<name>_streams` folder next to the file you pick. Playing or editing
+individual streams inside NUBTool is not supported yet.
+
 ## Details
 
 nuSound is used in games made by Namco.

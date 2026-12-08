@@ -1160,6 +1160,13 @@ namespace NUBTool
                             FormatSorter(true, true);
                             break;
                         case ".NUB":
+                            if (NubBank.IsMultiStream(OpenFilePaths[0]))
+                            {
+                                NubBankDialog.Show(this, OpenFilePaths[0]);
+                                Common.Generic.OpenFilePaths = null!;
+                                Common.Generic.OriginalPaths = null!;
+                                return;
+                            }
                             ReadMetadatas(OpenFilePaths[0], NUBMetadataBuffers);
                             if (DeleteNUBHeaderWraw2wav(OpenFilePaths[0]))
                             {
@@ -1786,6 +1793,13 @@ namespace NUBTool
                             FormatSorter(true, true);
                             break;
                         case ".NUB":
+                            if (NubBank.IsMultiStream(OpenFilePaths[0]))
+                            {
+                                NubBankDialog.Show(this, OpenFilePaths[0]);
+                                Common.Generic.OpenFilePaths = null!;
+                                Common.Generic.OriginalPaths = null!;
+                                return;
+                            }
                             ReadMetadatas(OpenFilePaths[0], NUBMetadataBuffers);
                             if (DeleteNUBHeaderWraw2wav(OpenFilePaths[0]))
                             {
