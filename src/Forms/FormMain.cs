@@ -1163,8 +1163,7 @@ namespace NUBTool
                             if (NubBank.IsMultiStream(OpenFilePaths[0]))
                             {
                                 NubBankDialog.Show(this, OpenFilePaths[0]);
-                                Common.Generic.OpenFilePaths = null!;
-                                Common.Generic.OriginalPaths = null!;
+                                ResetControl(); // nothing is open now: clears the paths and disables Close
                                 return;
                             }
                             ReadMetadatas(OpenFilePaths[0], NUBMetadataBuffers);
@@ -1796,8 +1795,7 @@ namespace NUBTool
                             if (NubBank.IsMultiStream(OpenFilePaths[0]))
                             {
                                 NubBankDialog.Show(this, OpenFilePaths[0]);
-                                Common.Generic.OpenFilePaths = null!;
-                                Common.Generic.OriginalPaths = null!;
+                                ResetControl(); // nothing is open now: clears the paths and disables Close
                                 return;
                             }
                             ReadMetadatas(OpenFilePaths[0], NUBMetadataBuffers);
@@ -1976,7 +1974,7 @@ namespace NUBTool
 
         private void CloseCToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            if (formAudio.Visible == true)
+            if (formAudio is not null && formAudio.Visible == true)
             {
                 formAudio.Close();
             }
