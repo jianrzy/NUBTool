@@ -16,9 +16,10 @@ Or convert Wave sound to Namco nuSound.
 ## Multi-stream NUB
 
 Some NUB files (sound banks, e.g. `ENGINE.nub`) hold hundreds of streams.
-Opening one asks whether to extract all streams to WAV files in a
-`<name>_streams` folder next to the file you pick. Playing or editing
-individual streams inside NUBTool is not supported yet.
+Opening one shows a list of its streams. Double-click a stream (or press
+Enter) to listen to it, then extract the selected streams or all of them
+to WAV files in a `<name>_streams` folder. Editing individual streams
+inside NUBTool is not supported.
 
 ## Details
 

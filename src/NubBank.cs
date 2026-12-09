@@ -110,6 +110,16 @@ namespace NUBTool
             }
         }
 
+        /// <summary>Reads the raw audio bytes of one stream.</summary>
+        public static byte[] ReadStreamData(string path, StreamInfo s)
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var data = new byte[s.Size];
+            fs.Seek(s.Offset, SeekOrigin.Begin);
+            fs.ReadExactly(data, 0, data.Length);
+            return data;
+        }
+
         /// <summary>
         /// Extracts every stream to outDir as WAV (PCM) or .raw (any other codec).
         /// Existing files with the same name are overwritten. Returns the number of streams written.
@@ -118,10 +128,20 @@ namespace NUBTool
         {
             var streams = ReadStreams(path, out string err);
             if (streams == null) throw new InvalidDataException(err);
+            return ExtractStreams(path, streams, outDir, progress);
+        }
 
+        /// <summary>
+        /// Extracts the given streams to outDir as WAV (PCM) or .raw (any other codec), named
+        /// "&lt;file&gt;_&lt;index&gt;". Existing files with the same name are overwritten.
+        /// Returns the number of streams written.
+        /// </summary>
+        public static int ExtractStreams(string path, IReadOnlyList<StreamInfo> streams, string outDir, IProgress<int>? progress = null)
+        {
             Directory.CreateDirectory(outDir);
             string baseName = Path.GetFileNameWithoutExtension(path);
-            int digits = Math.Max(4, streams.Count.ToString().Length);
+            int maxIndex = streams.Count == 0 ? 0 : streams.Max(x => x.Index);
+            int digits = Math.Max(4, maxIndex.ToString().Length);
 
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             int written = 0;
