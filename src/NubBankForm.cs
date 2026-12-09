@@ -18,6 +18,7 @@ namespace NUBTool
         private readonly Button btnExtractSelected;
         private readonly Button btnExtractAll;
         private readonly Button btnClose;
+        private readonly CheckBox chkBigEndian;
 
         private WaveOutEvent? output;
         private RawSourceWaveStream? reader;
@@ -83,6 +84,18 @@ namespace NUBTool
                 Text = $"{streams.Count} streams, {totalSeconds:0.0} s in total. Double-click a stream to play it."
             };
 
+            // Big-endian 16-bit PCM read as little-endian sounds like loud noise, so the byte order is
+            // detected from the data and can be corrected here if the guess is wrong.
+            bool bigEndian = NubBank.DetectBigEndianPcm(path, streams);
+            chkBigEndian = new CheckBox
+            {
+                Text = "Big-endian PCM (swap bytes)",
+                AutoSize = true,
+                Checked = bigEndian,
+                Margin = new Padding(14, 8, 3, 3)
+            };
+            if (bigEndian) status.Text += " Byte order: big-endian (detected).";
+
             btnPlay = MakeButton("Play");
             btnStop = MakeButton("Stop");
             btnExtractSelected = MakeButton("Extract selected...");
@@ -99,7 +112,7 @@ namespace NUBTool
                 WrapContents = true,
                 Padding = new Padding(6)
             };
-            buttons.Controls.AddRange(new Control[] { btnPlay, btnStop, btnExtractSelected, btnExtractAll, btnClose });
+            buttons.Controls.AddRange(new Control[] { btnPlay, btnStop, btnExtractSelected, btnExtractAll, btnClose, chkBigEndian });
 
             // Added last = docked first: buttons at the very bottom, then the status line, then the list fills the rest.
             Controls.Add(list);
@@ -125,6 +138,12 @@ namespace NUBTool
             };
             btnExtractSelected.Click += (_, _) => ExtractStreams(GetSelected());
             btnExtractAll.Click += (_, _) => ExtractStreams(this.streams);
+            chkBigEndian.CheckedChanged += (_, _) =>
+            {
+                StopPlayback();
+                status.Text = "Byte order changed. Play the stream again to hear the difference.";
+                UpdateButtons();
+            };
             FormClosing += (_, _) => StopPlayback();
 
             if (list.Items.Count > 0) list.Items[0].Selected = true;
@@ -182,6 +201,7 @@ namespace NUBTool
             try
             {
                 byte[] data = NubBank.ReadStreamData(path, s);
+                if (chkBigEndian.Checked && s.Bits == 16) NubBank.SwapBytes16(data);
                 var format = new WaveFormat((int)s.SampleRate, s.Bits, s.Channels);
                 reader = new RawSourceWaveStream(new MemoryStream(data), format);
                 output = new WaveOutEvent();
@@ -248,7 +268,7 @@ namespace NUBTool
             try
             {
                 Cursor = Cursors.WaitCursor;
-                int n = NubBank.ExtractStreams(path, items, outDir);
+                int n = NubBank.ExtractStreams(path, items, outDir, bigEndian: chkBigEndian.Checked);
                 MessageBox.Show(this, $"Extracted {n} stream(s) to:\r\n{outDir}", "Done",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             }

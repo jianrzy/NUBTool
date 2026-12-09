@@ -18,8 +18,10 @@ Or convert Wave sound to Namco nuSound.
 Some NUB files (sound banks, e.g. `ENGINE.nub`) hold hundreds of streams.
 Opening one shows a list of its streams. Double-click a stream (or press
 Enter) to listen to it, then extract the selected streams or all of them
-to WAV files in a `<name>_streams` folder. Editing individual streams
-inside NUBTool is not supported.
+to WAV files in a `<name>_streams` folder. The PCM byte order (some banks
+store big-endian samples, which sound like noise if read the other way) is
+detected automatically and can be switched with the "Big-endian PCM" box.
+Editing individual streams inside NUBTool is not supported.
 
 ## Details
 

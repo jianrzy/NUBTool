@@ -124,11 +124,11 @@ namespace NUBTool
         /// Extracts every stream to outDir as WAV (PCM) or .raw (any other codec).
         /// Existing files with the same name are overwritten. Returns the number of streams written.
         /// </summary>
-        public static int ExtractAll(string path, string outDir, IProgress<int>? progress = null)
+        public static int ExtractAll(string path, string outDir, IProgress<int>? progress = null, bool bigEndian = false)
         {
             var streams = ReadStreams(path, out string err);
             if (streams == null) throw new InvalidDataException(err);
-            return ExtractStreams(path, streams, outDir, progress);
+            return ExtractStreams(path, streams, outDir, progress, bigEndian);
         }
 
         /// <summary>
@@ -136,7 +136,7 @@ namespace NUBTool
         /// "&lt;file&gt;_&lt;index&gt;". Existing files with the same name are overwritten.
         /// Returns the number of streams written.
         /// </summary>
-        public static int ExtractStreams(string path, IReadOnlyList<StreamInfo> streams, string outDir, IProgress<int>? progress = null)
+        public static int ExtractStreams(string path, IReadOnlyList<StreamInfo> streams, string outDir, IProgress<int>? progress = null, bool bigEndian = false)
         {
             Directory.CreateDirectory(outDir);
             string baseName = Path.GetFileNameWithoutExtension(path);
@@ -150,6 +150,7 @@ namespace NUBTool
                 var data = new byte[s.Size];
                 fs.Seek(s.Offset, SeekOrigin.Begin);
                 fs.ReadExactly(data, 0, data.Length);
+                if (bigEndian && s.Tag == 1 && s.Bits == 16) SwapBytes16(data);
 
                 string name = $"{baseName}_{s.Index.ToString().PadLeft(digits, '0')}";
                 if (s.Tag == 1 && s.Channels > 0 && s.SampleRate > 0 && s.Bits > 0)
@@ -161,6 +162,74 @@ namespace NUBTool
                 progress?.Report(written);
             }
             return written;
+        }
+
+        /// <summary>Swaps the two bytes of every 16-bit sample (big-endian PCM to little-endian and back).</summary>
+        public static void SwapBytes16(byte[] data)
+        {
+            for (int i = 0; i + 1 < data.Length; i += 2)
+            {
+                (data[i], data[i + 1]) = (data[i + 1], data[i]);
+            }
+        }
+
+        /// <summary>
+        /// Guesses the byte order of the 16-bit PCM in a bank. Real audio is smooth: neighbouring
+        /// samples are strongly correlated when the bytes are read in the right order and look like
+        /// random noise in the wrong one. Looks at the start of every stream and returns true if
+        /// more streams are smooth as big-endian than as little-endian.
+        /// </summary>
+        public static bool DetectBigEndianPcm(string path, IReadOnlyList<StreamInfo> streams)
+        {
+            int big = 0, little = 0;
+            try
+            {
+                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                foreach (var s in streams)
+                {
+                    if (s.Tag != 1 || s.Bits != 16 || s.Size < 64) continue;
+                    int bytes = (int)Math.Min(s.Size, 8192u) & ~1;
+                    var buf = new byte[bytes];
+                    fs.Seek(s.Offset, SeekOrigin.Begin);
+                    fs.ReadExactly(buf, 0, bytes);
+
+                    double asLittle = Lag1Correlation(buf, false);
+                    double asBig = Lag1Correlation(buf, true);
+                    if (asBig > 0.5 && asBig > asLittle) big++;
+                    else if (asLittle > 0.5 && asLittle > asBig) little++;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+            return big > little;
+        }
+
+        private static double Lag1Correlation(byte[] buf, bool bigEndian)
+        {
+            int n = buf.Length / 2;
+            if (n < 2) return 0;
+
+            var x = new double[n];
+            double mean = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int hi = bigEndian ? buf[2 * i] : buf[2 * i + 1];
+                int lo = bigEndian ? buf[2 * i + 1] : buf[2 * i];
+                x[i] = (short)((hi << 8) | lo);
+                mean += x[i];
+            }
+            mean /= n;
+
+            double num = 0, den = 0;
+            for (int i = 0; i < n; i++)
+            {
+                double a = x[i] - mean;
+                den += a * a;
+                if (i + 1 < n) num += a * (x[i + 1] - mean);
+            }
+            return den > 0 ? num / den : 0;
         }
 
         private static void WriteWav(string file, StreamInfo s, byte[] pcm)
